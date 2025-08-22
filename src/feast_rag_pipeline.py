@@ -8,7 +8,6 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import numpy as np
-import ollama
 import pandas as pd
 from sentence_transformers import SentenceTransformer
 
@@ -22,6 +21,10 @@ except ImportError:
 from config.settings import get_settings
 
 from .feast_rag_retriever import FeastRagRetriever
+from .llama_document_agent import DocumentProcessingAgent
+from .llama_inference_wrapper import LlamaInferenceWrapper
+from .llama_safety_wrapper import LlamaSafetyWrapper
+from .llama_vector_client import LlamaStackVectorClient
 
 logger = logging.getLogger(__name__)
 
@@ -54,6 +57,28 @@ class FeastRAGPipeline:
         self.embedding_model = None
         self.feast_retriever = None
         self.feast_store = None
+        self.vector_client = None  # Llama Stack vector client
+
+        # Initialize inference wrapper (Ollama as primary, Llama Stack as fallback)
+        self.inference_wrapper = LlamaInferenceWrapper(
+            use_llama_stack=self.settings.llama_stack.enable_llama_stack,
+            llama_stack_url=self.settings.llama_stack.llama_stack_url,
+            model_id=self.model_name,
+        )
+
+        # Initialize Llama Stack document processing agent
+        self.document_agent = DocumentProcessingAgent(
+            enable_agents=self.settings.llama_stack.enable_agents,
+            llama_stack_url=self.settings.llama_stack.llama_stack_url,
+            model_id=self.model_name,
+        )
+
+        # Initialize Llama Stack safety wrapper
+        self.safety_wrapper = LlamaSafetyWrapper(
+            enable_safety=self.settings.llama_stack.enable_safety,
+            llama_stack_url=self.settings.llama_stack.llama_stack_url,
+            model_id=self.model_name,
+        )
 
         self._initialize_components()
 
@@ -61,8 +86,19 @@ class FeastRAGPipeline:
         """Initialize all pipeline components"""
         try:
             # Initialize embedding model
-            self.embedding_model = SentenceTransformer(self.embedding_model_name)
+            self.embedding_model = SentenceTransformer(
+                self.embedding_model_name, 
+                trust_remote_code=True
+            )
             logger.info(f"Initialized embedding model: {self.embedding_model_name}")
+
+            # Initialize Llama Stack vector client
+            logger.info("Initializing Llama Stack vector client...")
+            self.vector_client = LlamaStackVectorClient()
+            if self.vector_client.initialized:
+                logger.info("✅ Llama Stack vector client initialized successfully")
+            else:
+                logger.warning("⚠️ Llama Stack vector client initialization failed, falling back to Feast")
 
             # Initialize Feast components if available
             if FEAST_AVAILABLE and self.feast_repo_path.exists():
@@ -95,8 +131,22 @@ class FeastRAGPipeline:
             Processing result with metadata
         """
         try:
-            # Extract and chunk document
-            chunks = await self._extract_and_chunk_document(file_path)
+            # Use document processing agent for enhanced processing
+            processing_result = await self.document_agent.process_document(
+                file_path=file_path,
+                original_filename=original_filename,
+                chunk_size=self.settings.chunk_size,
+                chunk_overlap=self.settings.chunk_overlap,
+            )
+
+            # Extract chunks from the processing result
+            if processing_result["method"] == "legacy":
+                # Legacy processing returns metadata, we need to extract chunks
+                chunks = await self._extract_and_chunk_document(file_path)
+            else:
+                # Agent processing should return chunks directly
+                # For now, fall back to legacy extraction
+                chunks = await self._extract_and_chunk_document(file_path)
 
             if not chunks:
                 return {
@@ -303,6 +353,11 @@ class FeastRAGPipeline:
                 f"Using official Feast write_to_online_store method for {len(df)} records"
             )
 
+            # Debug: Log DataFrame info
+            logger.info(f"DataFrame shape: {df.shape}")
+            logger.info(f"DataFrame columns: {list(df.columns)}")
+            logger.info(f"DataFrame dtypes: {df.dtypes.to_dict()}")
+            
             try:
                 # First, try to ensure collection exists
                 await self._ensure_collection_exists()
@@ -317,6 +372,16 @@ class FeastRAGPipeline:
 
             except Exception as store_error:
                 error_msg = str(store_error)
+                
+                # Enhanced error logging
+                logger.error(f"Error storing features with official Feast method: {store_error}")
+                logger.error(f"Error type: {type(store_error).__name__}")
+                logger.error(f"DataFrame shape: {df.shape}")
+                logger.error(f"DataFrame columns: {list(df.columns)}")
+                
+                # Import traceback for detailed error info
+                import traceback
+                logger.error(f"Full traceback: {traceback.format_exc()}")
 
                 # Check if it's still a collection not found error after ensuring it exists
                 if (
@@ -447,17 +512,31 @@ class FeastRAGPipeline:
                 similarity_threshold or self.settings.similarity_threshold
             )
 
+            logger.info(f"🚀 RAG PIPELINE QUERY STARTED")
+            logger.info(f"❓ User Question: '{question}'")
+            logger.info(f"⚙️ Query Parameters:")
+            logger.info(f"   - top_k: {top_k}")
+            logger.info(f"   - similarity_threshold: {similarity_threshold}")
+            logger.info(f"   - use_feast_features: {use_feast_features}")
+
+            # Document retrieval phase
+            logger.info(f"📚 DOCUMENT RETRIEVAL PHASE")
             if self.feast_store and use_feast_features:
                 try:
+                    logger.info(f"🎯 Using Feast official method for retrieval...")
                     documents = await self._retrieve_with_feast_official_method(
                         question=question, top_k=top_k
                     )
                     retrieval_method = "feast_official"
+                    logger.info(
+                        f"✅ Feast official retrieval successful: {len(documents)} documents"
+                    )
                 except Exception as e:
-                    logger.error(f"Feast official retrieval failed: {e}")
+                    logger.error(f"❌ Feast official retrieval failed: {e}")
                     documents = []
                     retrieval_method = "failed"
             elif self.feast_retriever:
+                logger.info(f"🎯 Using Feast vector store retrieval...")
                 # Use simplified Feast vector store retrieval
                 documents = await self.feast_retriever.retrieve_documents(
                     query=question,
@@ -465,10 +544,15 @@ class FeastRAGPipeline:
                     similarity_threshold=similarity_threshold,
                 )
                 retrieval_method = "feast_vector_store"
+                logger.info(
+                    f"✅ Feast vector store retrieval completed: {len(documents)} documents"
+                )
             else:
+                logger.error(f"❌ No Feast retrieval backend available")
                 raise RuntimeError("No Feast retrieval backend available")
 
             if not documents:
+                logger.warning(f"⚠️ No relevant documents found for query")
                 return {
                     "answer": "I couldn't find any relevant information to answer your question.",
                     "sources": [],
@@ -476,11 +560,36 @@ class FeastRAGPipeline:
                     "retrieval_method": retrieval_method,
                 }
 
-            # Generate response using LLM
-            context = self._prepare_context(documents)
-            response = await self._generate_llm_response(question, context, documents)
+            # Log retrieved documents summary
+            logger.info(f"📊 RETRIEVED DOCUMENTS SUMMARY:")
+            for i, doc in enumerate(documents, 1):
+                logger.info(f"   📄 Document {i}:")
+                logger.info(f"      📋 Title: {doc.get('document_title', 'Unknown')}")
+                logger.info(f"      📁 File: {doc.get('file_path', 'Unknown')}")
+                logger.info(f"      🔢 Chunk: {doc.get('chunk_index', 'Unknown')}")
+                logger.info(f"      📊 Score: {doc.get('similarity_score', 0.0):.3f}")
+                logger.info(f"      📝 Length: {len(doc.get('text', ''))} chars")
 
-            return {
+            # Context preparation phase
+            logger.info(f"📝 CONTEXT PREPARATION PHASE")
+            context = self._prepare_context(documents)
+            logger.info(f"✅ Context prepared: {len(context)} characters")
+            logger.info(
+                f"📄 Context preview: {context[:300]}{'...' if len(context) > 300 else ''}"
+            )
+
+            # LLM response generation phase
+            logger.info(f"🤖 LLM RESPONSE GENERATION PHASE")
+            response = await self._generate_llm_response(question, context, documents)
+            logger.info(
+                f"✅ LLM response generated: {len(response.get('answer', ''))} characters"
+            )
+            logger.info(
+                f"💬 Answer preview: {response.get('answer', '')[:200]}{'...' if len(response.get('answer', '')) > 200 else ''}"
+            )
+
+            # Final response assembly
+            final_response = {
                 "answer": response["answer"],
                 "context_documents": [
                     {
@@ -494,8 +603,16 @@ class FeastRAGPipeline:
                 "retrieval_method": retrieval_method,
             }
 
+            logger.info(f"🎉 RAG PIPELINE QUERY COMPLETED SUCCESSFULLY")
+            logger.info(f"📊 Final Response Stats:")
+            logger.info(f"   - Answer length: {len(final_response['answer'])} chars")
+            logger.info(f"   - Context documents: {final_response['retrieved_chunks']}")
+            logger.info(f"   - Retrieval method: {final_response['retrieval_method']}")
+
+            return final_response
+
         except Exception as e:
-            logger.error(f"Error querying documents: {e}")
+            logger.error(f"❌ RAG PIPELINE ERROR: {e}")
             return {
                 "answer": f"An error occurred while processing your question: {str(e)}",
                 "sources": [],
@@ -703,10 +820,13 @@ class FeastRAGPipeline:
     ) -> Dict[str, str]:
         """Generate LLM response with context"""
         try:
+            logger.info(f"🤖 PREPARING LLM PROMPT")
+
             # Prepare prompt with Feast metadata
             feast_info = ""
             if documents and documents[0].get("feast_features"):
                 feast_info = "\\nAdditional context: This information was retrieved using advanced feature engineering."
+                logger.info(f"✨ Including Feast feature engineering context")
 
             prompt = f"""Based on the following context, please answer the question. Be specific and cite the relevant information.
 
@@ -719,19 +839,74 @@ Please provide a comprehensive answer based on the context provided.{feast_info}
 
 Answer:"""
 
-            # Generate response using Ollama
-            response = ollama.generate(
+            logger.info(f"📝 Prompt prepared:")
+            logger.info(f"   - Total prompt length: {len(prompt)} characters")
+            logger.info(f"   - Context length: {len(context)} characters")
+            logger.info(f"   - Question length: {len(question)} characters")
+            logger.info(f"   - Has Feast features: {bool(feast_info)}")
+
+            # Generate response using inference wrapper
+            messages = [
+                {
+                    "role": "system",
+                    "content": "You are a helpful AI assistant. Answer questions based on the provided context.",
+                },
+                {"role": "user", "content": prompt},
+            ]
+
+            logger.info(f"🚀 Calling LLM inference...")
+            logger.info(f"   - Model: {self.model_name}")
+            logger.info(f"   - Temperature: 0.7")
+            logger.info(f"   - Max tokens: 1000")
+
+            response = await self.inference_wrapper.chat_completion(
                 model=self.model_name,
-                prompt=prompt,
-                options={"temperature": 0.7, "top_p": 0.9, "max_tokens": 1000},
+                messages=messages,
+                temperature=0.7,
+                max_tokens=1000,
             )
 
-            answer = response["response"].strip()
+            answer = response["content"].strip()
+            logger.info(f"✅ LLM response received: {len(answer)} characters")
+            logger.info(
+                f"💬 LLM answer preview: {answer[:150]}{'...' if len(answer) > 150 else ''}"
+            )
+
+            # Apply safety check if enabled
+            logger.info(f"🛡️ Running safety check on LLM response...")
+            safety_result = await self.safety_wrapper.check_safety(answer)
+            if not safety_result["safe"]:
+                logger.warning(
+                    f"⚠️ Safety violations detected: {safety_result['violations']}"
+                )
+                # Handle safety violations - could modify response or flag it
+                answer = f"[SAFETY FLAG] {answer}"
+                logger.info(f"🚨 Response flagged for safety violations")
+            else:
+                logger.info(f"✅ Safety check passed")
+
+            # Evaluate response quality
+            logger.info(f"📊 Evaluating response quality...")
+            quality_result = await self.safety_wrapper.evaluate_response_quality(
+                question, answer, documents
+            )
+            logger.info(f"✅ Quality evaluation completed: {quality_result}")
 
             # Generate reasoning
-            reasoning = f"Retrieved {len(documents)} relevant document chunks with average similarity of {np.mean([doc['similarity_score'] for doc in documents]):.3f}"
+            avg_similarity = (
+                np.mean([doc["similarity_score"] for doc in documents])
+                if documents
+                else 0.0
+            )
+            reasoning = f"Retrieved {len(documents)} relevant document chunks with average similarity of {avg_similarity:.3f}"
+            logger.info(f"📈 Reasoning generated: {reasoning}")
 
-            return {"answer": answer, "reasoning": reasoning}
+            return {
+                "answer": answer,
+                "reasoning": reasoning,
+                "safety_check": safety_result,
+                "quality_evaluation": quality_result,
+            }
 
         except Exception as e:
             logger.error(f"Error generating LLM response: {e}")
@@ -881,3 +1056,50 @@ Answer:"""
         except Exception as e:
             logger.error(f"Error clearing collection: {e}")
             raise
+
+    async def get_stats(self) -> Dict[str, Any]:
+        """Get pipeline statistics"""
+        try:
+            if not self.feast_retriever:
+                return {"error": "Feast retriever not initialized"}
+
+            # Get document count from Feast
+            try:
+                document_count = await self.feast_retriever.get_document_count()
+            except Exception as e:
+                logger.warning(f"Could not get document count: {e}")
+                document_count = 0
+
+            # Get chunk count from Feast
+            try:
+                chunk_count = await self.feast_retriever.get_chunk_count()
+            except Exception as e:
+                logger.warning(f"Could not get chunk count: {e}")
+                chunk_count = 0
+
+            # Get inference wrapper status
+            inference_status = self.inference_wrapper.get_status()
+
+            # Get document agent status
+            document_agent_status = self.document_agent.get_status()
+
+            # Get safety wrapper status
+            safety_wrapper_status = self.safety_wrapper.get_status()
+
+            return {
+                "pipeline_status": "ready",
+                "vector_store_stats": {
+                    "collection_name": self.settings.milvus_collection,
+                    "document_count": document_count,
+                    "chunk_count": chunk_count,
+                    "backend": "feast_milvus_lite",
+                },
+                "embedding_model": self.embedding_model_name,
+                "llm_model": self.model_name,
+                "inference_wrapper": inference_status,
+                "document_agent": document_agent_status,
+                "safety_wrapper": safety_wrapper_status,
+            }
+        except Exception as e:
+            logger.error(f"Error getting stats: {e}")
+            return {"error": str(e)}

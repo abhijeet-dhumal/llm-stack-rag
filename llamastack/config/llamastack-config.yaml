@@ -1,0 +1,109 @@
+version: '2'
+image_name: custom-rag
+distribution_spec:
+  name: custom-rag
+  version: "0.1.0"
+  description: "RAG Application Llama Stack - Production Configuration"
+
+# Core APIs: Inference, Safety, Telemetry, Vector Storage, Tool Runtime, and Files
+apis:
+- inference
+- safety
+- telemetry
+- vector_io
+- tool_runtime
+- files
+
+providers:
+  # Ollama for LLM inference
+  inference:
+  - provider_id: ollama
+    provider_type: remote::ollama
+    config:
+      url: http://localhost:11434
+
+  # Llama Guard for safety validation
+  safety:
+  - provider_id: llama-guard-safety
+    provider_type: inline::llama-guard
+    config:
+      model: llama-guard3:1b
+      ollama_url: http://localhost:11434
+
+  # OpenTelemetry for observability
+  telemetry:
+  - provider_id: meta-reference-telemetry
+    provider_type: inline::meta-reference
+    config:
+      enable_console_spans: true
+      enable_console_metrics: true
+
+  # FAISS for vector storage and similarity search
+  vector_io:
+  - provider_id: faiss
+    provider_type: inline::faiss
+    config:
+      kvstore:
+        type: sqlite
+        db_path: ../../volumes/llamastack/vectors/faiss_store.db
+
+  # MCP server for tool runtime (web scraping, RAG operations)
+  tool_runtime:
+  - provider_id: model-context-protocol
+    provider_type: remote::model-context-protocol
+    config:
+      mcp_endpoint: http://localhost:8001/sse
+
+  # Local file system for document management
+  files:
+  - provider_id: localfs
+    provider_type: inline::localfs
+    config:
+      storage_dir: ../../volumes/llamastack/files/
+      metadata_store:
+        type: sqlite
+        db_path: ../../volumes/llamastack/files_metadata.db
+
+# Data storage
+metadata_store:
+  type: sqlite
+  db_path: ../../volumes/llamastack/registry.db
+
+inference_store:
+  type: sqlite
+  db_path: ../../volumes/llamastack/inference_store.db
+
+# Model definitions - only essential models
+models:
+# Primary LLM for text generation
+- model_id: "llama3.2:3b"
+  provider_id: ollama
+  model_type: llm
+  provider_model_id: "llama3.2:3b"
+
+# Safety model for content validation  
+- model_id: "llama-guard3:1b"
+  provider_id: ollama
+  model_type: llm
+  provider_model_id: "llama-guard3:1b"
+
+# Tool groups - MCP tools for web scraping and RAG operations
+# Note: Tool groups are auto-discovered from MCP server, manual definition may not be needed
+
+# Safety shields - define named safety configurations
+shields:
+- shield_id: llama_guard
+  provider_id: llama-guard-safety
+  model_id: "llama-guard3:1b"
+- shield_id: default
+  provider_id: llama-guard-safety 
+  model_id: "llama-guard3:1b"
+
+# Server configuration
+server:
+  port: 8321
+  host: 0.0.0.0
+
+# NOTE: Embedding models are handled by SentenceTransformers in the application:
+# - nomic-ai/nomic-embed-text-v1 (768 dimensions)
+# - Loaded directly in Python code, not through Ollama/Llama Stack

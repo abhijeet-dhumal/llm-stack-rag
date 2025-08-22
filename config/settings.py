@@ -8,13 +8,15 @@ from typing import List, Optional
 from pydantic import Field
 from pydantic_settings import BaseSettings
 
+from .llama_stack_settings import LlamaStackSettings
+
 
 class Settings(BaseSettings):
     """Application settings for Feast RAG Pipeline"""
 
     # Model settings
     embedding_model: str = Field(
-        default="all-MiniLM-L6-v2", description="SentenceTransformer embedding model"
+        default="nomic-ai/nomic-embed-text-v1", description="SentenceTransformer embedding model"
     )
     llm_model: str = Field(default="llama3.2:3b", description="Ollama LLM model")
 
@@ -113,6 +115,11 @@ class Settings(BaseSettings):
     # Development settings
     debug_mode: bool = Field(default=False, description="Enable debug mode")
     enable_metrics: bool = Field(default=True, description="Enable performance metrics")
+
+    # Llama Stack settings
+    llama_stack: LlamaStackSettings = Field(
+        default_factory=LlamaStackSettings, description="Llama Stack configuration"
+    )
 
     model_config = {
         "env_file": ".env",

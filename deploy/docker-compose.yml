@@ -29,6 +29,22 @@ services:
     #           count: 1
     #           capabilities: [gpu]
 
+  # Docling Serve API for web scraping and document processing
+  docling-serve:
+    image: quay.io/docling-project/docling-serve:latest
+    container_name: docling-serve
+    ports:
+      - "5001:5001"
+    environment:
+      - DOCLING_SERVE_ENABLE_UI=1
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5001/docs"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
   # Model initialization service
   model-init:
     image: curlimages/curl:latest
@@ -68,9 +84,12 @@ services:
       - RAG_DEBUG_MODE=false
       - RAG_ENABLE_CORS=true
       - RAG_MAX_FILE_SIZE=104857600  # 100MB
+      - RAG_DOCLING_SERVE_URL=http://docling-serve:5001
     depends_on:
       model-init:
         condition: service_completed_successfully
+      docling-serve:
+        condition: service_healthy
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]

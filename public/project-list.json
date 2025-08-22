@@ -1,0 +1,10 @@
+{
+  "projects": [
+    {
+      "name": "RAG Document Pipeline",
+      "description": "Feast-powered RAG pipeline for document embeddings and retrieval",
+      "id": "rag_document_pipeline",
+      "registryPath": "/registry.json"
+    }
+  ]
+}

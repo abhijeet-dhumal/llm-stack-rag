@@ -21,9 +21,9 @@ pymilvus = ">=2.3.0"
 numpy = ">=1.26.4"
 pandas = "*"
 
-# Document processing
-PyPDF2 = ">=3.0.1"
-python-docx = ">=0.8.11"
+# Document processing - using Docling Serve API
+docling-serve = {extras = ["ui"], version = "*"}
+aiohttp = ">=3.8.0"
 
 # ML dependencies
 sentence-transformers = "*"
@@ -31,7 +31,11 @@ scikit-learn = ">=1.0.0"
 
 # Feast feature store with Milvus support
 feast = {extras = ["milvus"], version = ">=0.51.0"}
-marshmallow = "<4.0.0"
+marshmallow = ">=4.0.0"
+
+# Llama Stack integration
+llama-stack = "^0.2.18"
+llama-stack-client = "^0.2.18"
 
 # Environment and configuration
 python-dotenv = ">=1.0.0"

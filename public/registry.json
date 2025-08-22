@@ -1,0 +1,156 @@
+{
+  "dataSources": [
+    {
+      "batchSource": {
+        "createdTimestampColumn": "created_timestamp",
+        "fileOptions": {
+          "uri": "data/document_embeddings.parquet"
+        },
+        "meta": {
+          "createdTimestamp": "2025-08-22T20:10:00.712045Z",
+          "lastUpdatedTimestamp": "2025-08-22T20:10:00.712045Z"
+        },
+        "name": "document_embeddings_source",
+        "timestampField": "event_timestamp",
+        "type": "BATCH_FILE"
+      },
+      "meta": {
+        "createdTimestamp": "2025-08-22T20:10:00.712119Z",
+        "lastUpdatedTimestamp": "2025-08-22T20:10:00.716116Z"
+      },
+      "name": "document_embeddings_push_source",
+      "type": "PUSH_SOURCE"
+    },
+    {
+      "createdTimestampColumn": "created_timestamp",
+      "fileOptions": {
+        "uri": "data/document_embeddings.parquet"
+      },
+      "meta": {
+        "createdTimestamp": "2025-08-22T20:10:00.712045Z",
+        "lastUpdatedTimestamp": "2025-08-22T20:10:00.716209Z"
+      },
+      "name": "document_embeddings_source",
+      "timestampField": "event_timestamp",
+      "type": "BATCH_FILE"
+    }
+  ],
+  "entities": [
+    {
+      "meta": {
+        "createdTimestamp": "2025-08-22T20:10:00.716477Z",
+        "lastUpdatedTimestamp": "2025-08-22T20:10:57.307736Z"
+      },
+      "spec": {
+        "joinKey": "__dummy_id",
+        "name": "__dummy"
+      }
+    },
+    {
+      "meta": {
+        "createdTimestamp": "2025-08-22T20:10:00.716433Z",
+        "lastUpdatedTimestamp": "2025-08-22T20:10:57.307687Z"
+      },
+      "spec": {
+        "description": "Unique identifier for document chunks",
+        "joinKey": "document_id",
+        "name": "document_id",
+        "valueType": "STRING"
+      }
+    }
+  ],
+  "featureViews": [
+    {
+      "meta": {
+        "createdTimestamp": "2025-08-22T20:10:00.716259Z",
+        "lastUpdatedTimestamp": "2025-08-22T20:10:00.716259Z"
+      },
+      "spec": {
+        "batchSource": {
+          "createdTimestampColumn": "created_timestamp",
+          "dataSourceClassType": "feast.infra.offline_stores.file_source.FileSource",
+          "fileOptions": {
+            "uri": "data/document_embeddings.parquet"
+          },
+          "meta": {
+            "createdTimestamp": "2025-08-22T20:10:00.712045Z",
+            "lastUpdatedTimestamp": "2025-08-22T20:10:00.716209Z"
+          },
+          "name": "document_embeddings_source",
+          "timestampField": "event_timestamp",
+          "type": "BATCH_FILE"
+        },
+        "entities": [
+          "document_id"
+        ],
+        "entityColumns": [
+          {
+            "name": "document_id",
+            "valueType": "STRING"
+          }
+        ],
+        "features": [
+          {
+            "name": "vector",
+            "valueType": "FLOAT_LIST",
+            "vectorIndex": true
+          },
+          {
+            "name": "item_id",
+            "valueType": "INT64"
+          },
+          {
+            "name": "chunk_text",
+            "valueType": "STRING"
+          },
+          {
+            "name": "document_title",
+            "valueType": "STRING"
+          },
+          {
+            "name": "chunk_index",
+            "valueType": "INT64"
+          },
+          {
+            "name": "file_path",
+            "valueType": "STRING"
+          },
+          {
+            "name": "chunk_length",
+            "valueType": "INT64"
+          }
+        ],
+        "name": "document_embeddings",
+        "online": true,
+        "streamSource": {
+          "batchSource": {
+            "createdTimestampColumn": "created_timestamp",
+            "fileOptions": {
+              "uri": "data/document_embeddings.parquet"
+            },
+            "meta": {
+              "createdTimestamp": "2025-08-22T20:10:00.712045Z",
+              "lastUpdatedTimestamp": "2025-08-22T20:10:00.716209Z"
+            },
+            "name": "document_embeddings_source",
+            "timestampField": "event_timestamp",
+            "type": "BATCH_FILE"
+          },
+          "dataSourceClassType": "feast.data_source.PushSource",
+          "meta": {
+            "createdTimestamp": "2025-08-22T20:10:00.712119Z",
+            "lastUpdatedTimestamp": "2025-08-22T20:10:00.716116Z"
+          },
+          "name": "document_embeddings_push_source",
+          "type": "PUSH_SOURCE"
+        },
+        "tags": {
+          "team": "rag",
+          "version": "v3"
+        },
+        "ttl": "31536000s"
+      }
+    }
+  ],
+  "project": "rag"
+}

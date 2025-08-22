@@ -3,14 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Feast RAG Pipeline</title>
-    <link rel="stylesheet" href="/static/style.css">
+    <title>Llama Stack RAG Pipeline</title>
+    <link rel="stylesheet" href="/static/style.css?v=2025010320">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
     <header class="header">
         <div class="container">
-            <h1><i class="fas fa-brain"></i> Feast RAG Pipeline</h1>
+            <h1><i class="fas fa-brain"></i> Llama Stack RAG Pipeline</h1>
             <div class="status-indicator">
                 <span id="status-dot" class="status-dot"></span>
                 <span id="status-text">Checking...</span>
@@ -24,11 +25,23 @@
                 <button class="nav-tab active" data-tab="upload">
                     <i class="fas fa-upload"></i> Upload Documents
                 </button>
+                <button class="nav-tab" data-tab="webscraping">
+                    <i class="fas fa-globe"></i> Web Scraping
+                </button>
                 <button class="nav-tab" data-tab="query">
                     <i class="fas fa-question-circle"></i> Ask Questions
                 </button>
                 <button class="nav-tab" data-tab="dashboard">
                     <i class="fas fa-chart-line"></i> Dashboard
+                </button>
+                <button class="nav-tab" data-tab="llama-stack">
+                    <i class="fas fa-layer-group"></i> Llama Stack
+                </button>
+                <button class="nav-tab" data-tab="telemetry">
+                    <i class="fas fa-chart-line"></i> Telemetry
+                </button>
+                <button class="nav-tab" data-tab="feast">
+                    <i class="fas fa-database"></i> Feast
                 </button>
             </div>
         </div>
@@ -58,6 +71,92 @@
                 <div class="upload-queue" id="upload-queue" style="display: none;">
                     <h3>Upload Queue</h3>
                     <div class="queue-list" id="queue-list"></div>
+                </div>
+            </section>
+
+            <!-- Web Scraping Section -->
+            <section id="webscraping-section" class="section">
+                <div class="section-header">
+                    <h2><i class="fas fa-globe"></i> Web Scraping</h2>
+                    <p>Automatically scrape and ingest content from web pages into your knowledge base</p>
+                    <div class="mcp-integration-notice">
+                        <i class="fas fa-robot"></i> <strong>Powered by MCP + Llama Stack + Docling Serve:</strong> 
+                        Uses Model Context Protocol tools via Llama Stack agents with Docling Serve API for advanced document processing (PDF, DOCX, PPTX, XLSX, HTML, images)
+                    </div>
+                </div>
+
+                <div class="webscraping-container">
+                    <!-- Single URL Input -->
+                    <div class="webscraping-single">
+                        <h3><i class="fas fa-link"></i> Single URL</h3>
+                        <div class="url-input-group">
+                            <input type="url" id="single-url-input" placeholder="https://example.com/article" class="url-input">
+                            <div class="scraping-info">
+                                <i class="fas fa-info-circle"></i> Using Docling Serve for advanced document processing (PDF, DOCX, PPTX, HTML, etc.)
+                            </div>
+                            <button id="scrape-single-btn" class="btn btn-primary">
+                                <i class="fas fa-download"></i> Scrape & Ingest
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Batch URL Input -->
+                    <div class="webscraping-batch">
+                        <h3><i class="fas fa-list"></i> Batch URLs</h3>
+                        <div class="batch-input-group">
+                            <textarea id="batch-urls-input" placeholder="Enter multiple URLs, one per line:&#10;https://example.com/page1&#10;https://example.com/page2&#10;https://example.com/page3" rows="6" class="batch-textarea"></textarea>
+                            <div class="batch-controls">
+                                <div class="batch-info">
+                                    <i class="fas fa-info-circle"></i> All URLs will be processed using Docling Serve for advanced document extraction
+                                </div>
+                                <button id="scrape-batch-btn" class="btn btn-secondary">
+                                    <i class="fas fa-download"></i> Batch Scrape & Ingest
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- URL with Question -->
+                    <div class="webscraping-query">
+                        <h3><i class="fas fa-question-circle"></i> Scrape & Ask</h3>
+                        <p>Scrape a web page and immediately ask a question about its content</p>
+                        <div class="scrape-query-group">
+                            <input type="url" id="query-url-input" placeholder="https://example.com/article" class="url-input">
+                            <textarea id="scrape-question-input" placeholder="What is this article about?" rows="2" class="question-input"></textarea>
+                            <div class="scrape-query-controls">
+                                <div class="scrape-query-options">
+                                    <label for="query-extraction-method">Extraction Method:</label>
+                                                                    <select id="query-extraction-method">
+                                    <option value="beautifulsoup">BeautifulSoup (Fast)</option>
+                                    <option value="trafilatura">Trafilatura (Accurate)</option>
+                                    <option value="docling">Docling (Advanced - PDF, DOCX, etc.)</option>
+                                </select>
+                                </div>
+                                <button id="scrape-query-btn" class="btn btn-accent">
+                                    <i class="fas fa-magic"></i> Scrape & Ask
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Scraping Results -->
+                <div class="scraping-results" id="scraping-results" style="display: none;">
+                    <h3>Scraping Results</h3>
+                    <div class="results-container" id="results-container"></div>
+                </div>
+
+                <!-- Scraping Progress -->
+                <div class="scraping-progress" id="scraping-progress" style="display: none;">
+                    <div class="progress-header">
+                        <h3>Scraping in Progress...</h3>
+                        <div class="progress-spinner">
+                            <i class="fas fa-spinner fa-spin"></i>
+                        </div>
+                    </div>
+                    <div class="progress-details" id="progress-details">
+                        <p>Initializing web scraping...</p>
+                    </div>
                 </div>
             </section>
 
@@ -154,6 +253,1054 @@
                     </div>
                 </div>
             </section>
+
+            <!-- Llama Stack Section -->
+            <section id="llama-stack-section" class="section">
+                <div class="section-header">
+                    <h2><i class="fas fa-layer-group"></i> Llama Stack Integration</h2>
+                    <p>Advanced AI capabilities with safety, telemetry, and agent frameworks</p>
+                </div>
+
+                <!-- Llama Stack Server Status -->
+                <div class="llama-stack-server">
+                    <h3><i class="fas fa-server"></i> Llama Stack Server</h3>
+                    <div class="server-status">
+                        <div class="status-item">
+                            <span class="status-label">Status:</span>
+                            <span id="llamastack-status" class="status-value">Checking...</span>
+                        </div>
+                        <div class="status-item">
+                            <span class="status-label">URL:</span>
+                            <span id="llamastack-url" class="status-value">-</span>
+                        </div>
+                        <div class="status-item">
+                            <span class="status-label">Version:</span>
+                            <span id="llamastack-version" class="status-value">-</span>
+                        </div>
+                        <div class="status-item">
+                            <span class="status-label">Distribution:</span>
+                            <span id="llamastack-distribution" class="status-value">-</span>
+                        </div>
+                    </div>
+
+                    <div class="server-actions">
+                        <button id="refresh-llamastack" class="btn btn-secondary">
+                            <i class="fas fa-sync"></i> Refresh Status
+                        </button>
+                        <button id="test-connection" class="btn btn-primary">
+                            <i class="fas fa-plug"></i> Test Connection
+                        </button>
+                        <button id="test-safety" class="btn btn-warning">
+                            <i class="fas fa-shield-alt"></i> Test Safety
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Safety Features -->
+                <div class="safety-features">
+                    <div class="section-title">
+                        <h3><i class="fas fa-shield-alt"></i> Safety Features</h3>
+                        <p class="section-subtitle">Content moderation and safety guardrails powered by Llama Guard</p>
+                    </div>
+
+                    <div class="safety-grid">
+                        <div class="safety-card primary">
+                            <div class="safety-header">
+                                <div class="safety-icon">
+                                    <i class="fas fa-user-shield"></i>
+                                </div>
+                                <div class="safety-title">
+                                    <h4>Llama Guard 3</h4>
+                                    <p class="safety-description">Advanced content safety model</p>
+                                </div>
+                                <div class="safety-status">
+                                    <span id="safety-guard-status" class="status-badge">-</span>
+                                </div>
+                            </div>
+                            <div class="safety-details">
+                                <div class="safety-metric">
+                                    <span class="metric-label">Model Version:</span>
+                                    <span class="metric-value">llama-guard3:1b</span>
+                                </div>
+                                <div class="safety-metric">
+                                    <span class="metric-label">Categories:</span>
+                                    <span class="metric-value">Violence, Harassment, Privacy</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="safety-card">
+                            <div class="safety-header">
+                                <div class="safety-icon">
+                                    <i class="fas fa-sign-in-alt"></i>
+                                </div>
+                                <div class="safety-title">
+                                    <h4>Input Validation</h4>
+                                    <p class="safety-description">Pre-processing safety checks</p>
+                                </div>
+                                <div class="safety-status">
+                                    <span id="safety-input-status" class="status-badge">-</span>
+                                </div>
+                            </div>
+                            <div class="safety-details">
+                                <div class="safety-metric">
+                                    <span class="metric-label">Checks:</span>
+                                    <span class="metric-value">Query validation, content filtering</span>
+                                </div>
+                                <div class="safety-metric">
+                                    <span class="metric-label">Response Time:</span>
+                                    <span class="metric-value">~150ms avg</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="safety-card">
+                            <div class="safety-header">
+                                <div class="safety-icon">
+                                    <i class="fas fa-sign-out-alt"></i>
+                                </div>
+                                <div class="safety-title">
+                                    <h4>Output Filtering</h4>
+                                    <p class="safety-description">Post-processing safety validation</p>
+                                </div>
+                                <div class="safety-status">
+                                    <span id="safety-output-status" class="status-badge">-</span>
+                                </div>
+                            </div>
+                            <div class="safety-details">
+                                <div class="safety-metric">
+                                    <span class="metric-label">Checks:</span>
+                                    <span class="metric-value">Response validation, bias detection</span>
+                                </div>
+                                <div class="safety-metric">
+                                    <span class="metric-label">Coverage:</span>
+                                    <span class="metric-value">100% of responses</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Safety Statistics -->
+                    <div class="safety-stats">
+                        <div class="stats-header">
+                            <h4><i class="fas fa-chart-bar"></i> Safety Statistics</h4>
+                        </div>
+                        <div class="stats-grid">
+                            <div class="stat-item">
+                                <div class="stat-icon">
+                                    <i class="fas fa-shield-check"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <span class="stat-value" id="safety-total-checks">-</span>
+                                    <span class="stat-label">Total Checks</span>
+                                </div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-icon">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <span class="stat-value" id="safety-violations">-</span>
+                                    <span class="stat-label">Violations Blocked</span>
+                                </div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-icon">
+                                    <i class="fas fa-percentage"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <span class="stat-value" id="safety-success-rate">-</span>
+                                    <span class="stat-label">Success Rate</span>
+                                </div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-icon">
+                                    <i class="fas fa-clock"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <span class="stat-value" id="safety-avg-time">-</span>
+                                    <span class="stat-label">Avg Response Time</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Telemetry -->
+                <div class="telemetry-features">
+                    <div class="section-title">
+                        <h3><i class="fas fa-chart-line"></i> Telemetry & Monitoring</h3>
+                        <p class="section-subtitle">Real-time observability, tracing, and performance monitoring</p>
+                    </div>
+
+                    <div class="telemetry-grid">
+                        <div class="telemetry-card primary">
+                            <div class="telemetry-header">
+                                <div class="telemetry-icon">
+                                    <i class="fas fa-route"></i>
+                                </div>
+                                <div class="telemetry-title">
+                                    <h4>Request Tracing</h4>
+                                    <p class="telemetry-description">End-to-end request tracking</p>
+                                </div>
+                                <div class="telemetry-status">
+                                    <span id="telemetry-tracing-status" class="status-badge">-</span>
+                                </div>
+                            </div>
+                            <div class="telemetry-details">
+                                <div class="telemetry-metric">
+                                    <span class="metric-label">Active Traces:</span>
+                                    <span class="metric-value" id="active-traces-count">0</span>
+                                </div>
+                                <div class="telemetry-metric">
+                                    <span class="metric-label">Trace Retention:</span>
+                                    <span class="metric-value">24 hours</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="telemetry-card">
+                            <div class="telemetry-header">
+                                <div class="telemetry-icon">
+                                    <i class="fas fa-tachometer-alt"></i>
+                                </div>
+                                <div class="telemetry-title">
+                                    <h4>Metrics Collection</h4>
+                                    <p class="telemetry-description">Performance and usage metrics</p>
+                                </div>
+                                <div class="telemetry-status">
+                                    <span id="telemetry-metrics-status" class="status-badge">-</span>
+                                </div>
+                            </div>
+                            <div class="telemetry-details">
+                                <div class="telemetry-metric">
+                                    <span class="metric-label">Total Metrics:</span>
+                                    <span class="metric-value" id="total-metrics-count">0</span>
+                                </div>
+                                <div class="telemetry-metric">
+                                    <span class="metric-label">Collection Rate:</span>
+                                    <span class="metric-value">Real-time</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="telemetry-card">
+                            <div class="telemetry-header">
+                                <div class="telemetry-icon">
+                                    <i class="fas fa-heartbeat"></i>
+                                </div>
+                                <div class="telemetry-title">
+                                    <h4>Performance Monitoring</h4>
+                                    <p class="telemetry-description">System health and performance</p>
+                                </div>
+                                <div class="telemetry-status">
+                                    <span id="telemetry-performance-status" class="status-badge">-</span>
+                                </div>
+                            </div>
+                            <div class="telemetry-details">
+                                <div class="telemetry-metric">
+                                    <span class="metric-label">Avg Response:</span>
+                                    <span class="metric-value" id="avg-response-time-ms">-</span>
+                                </div>
+                                <div class="telemetry-metric">
+                                    <span class="metric-label">Success Rate:</span>
+                                    <span class="metric-value" id="success-rate-percent">-</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Telemetry Statistics -->
+                    <div class="telemetry-stats">
+                        <div class="stats-header">
+                            <h4><i class="fas fa-analytics"></i> Performance Statistics</h4>
+                        </div>
+                        <div class="stats-grid">
+                            <div class="stat-item">
+                                <div class="stat-icon">
+                                    <i class="fas fa-stopwatch"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <span class="stat-value" id="telemetry-total-requests">-</span>
+                                    <span class="stat-label">Total Requests</span>
+                                </div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-icon">
+                                    <i class="fas fa-clock"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <span class="stat-value" id="telemetry-avg-duration">-</span>
+                                    <span class="stat-label">Avg Duration</span>
+                                </div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-icon">
+                                    <i class="fas fa-check-circle"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <span class="stat-value" id="telemetry-success-count">-</span>
+                                    <span class="stat-label">Successful</span>
+                                </div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-icon">
+                                    <i class="fas fa-exclamation-circle"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <span class="stat-value" id="telemetry-error-count">-</span>
+                                    <span class="stat-label">Errors</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Agents & Tools -->
+                <div class="agents-features">
+                    <div class="section-title">
+                        <h3><i class="fas fa-robot"></i> Agents & Tools</h3>
+                        <p class="section-subtitle">Intelligent agents with reasoning capabilities and tool integration</p>
+                    </div>
+
+                    <div class="agents-grid">
+                        <div class="agents-card primary">
+                            <div class="agents-header">
+                                <div class="agents-icon">
+                                    <i class="fas fa-brain"></i>
+                                </div>
+                                <div class="agents-title">
+                                    <h4>ReAct Agents</h4>
+                                    <p class="agents-description">Reasoning and Acting intelligent agents</p>
+                                </div>
+                                <div class="agents-status">
+                                    <span id="agents-react-status" class="status-badge">-</span>
+                                </div>
+                            </div>
+                            <div class="agents-details">
+                                <div class="agents-metric">
+                                    <span class="metric-label">Framework:</span>
+                                    <span class="metric-value">ReAct (Reason + Act)</span>
+                                </div>
+                                <div class="agents-metric">
+                                    <span class="metric-label">Capabilities:</span>
+                                    <span class="metric-value">Multi-step reasoning</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="agents-card">
+                            <div class="agents-header">
+                                <div class="agents-icon">
+                                    <i class="fas fa-file-alt"></i>
+                                </div>
+                                <div class="agents-title">
+                                    <h4>Document Processing</h4>
+                                    <p class="agents-description">Automated document analysis</p>
+                                </div>
+                                <div class="agents-status">
+                                    <span id="agents-document-status" class="status-badge">-</span>
+                                </div>
+                            </div>
+                            <div class="agents-details">
+                                <div class="agents-metric">
+                                    <span class="metric-label">Formats:</span>
+                                    <span class="metric-value">PDF, MD, TXT, DOCX</span>
+                                </div>
+                                <div class="agents-metric">
+                                    <span class="metric-label">Processing:</span>
+                                    <span class="metric-value">Chunking, embedding</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="agents-card">
+                            <div class="agents-header">
+                                <div class="agents-icon">
+                                    <i class="fas fa-cogs"></i>
+                                </div>
+                                <div class="agents-title">
+                                    <h4>Tool Runtime</h4>
+                                    <p class="agents-description">Dynamic tool execution environment</p>
+                                </div>
+                                <div class="agents-status">
+                                    <span id="agents-runtime-status" class="status-badge">-</span>
+                                </div>
+                            </div>
+                            <div class="agents-details">
+                                <div class="agents-metric">
+                                    <span class="metric-label">Runtime:</span>
+                                    <span class="metric-value">Python sandbox</span>
+                                </div>
+                                <div class="agents-metric">
+                                    <span class="metric-label">Security:</span>
+                                    <span class="metric-value">Isolated execution</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Agents Statistics -->
+                    <div class="agents-stats">
+                        <div class="stats-header">
+                            <h4><i class="fas fa-chart-network"></i> Agent Statistics</h4>
+                        </div>
+                        <div class="stats-grid">
+                            <div class="stat-item">
+                                <div class="stat-icon">
+                                    <i class="fas fa-tasks"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <span class="stat-value" id="agents-total-tasks">-</span>
+                                    <span class="stat-label">Tasks Executed</span>
+                                </div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-icon">
+                                    <i class="fas fa-tools"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <span class="stat-value" id="agents-tools-used">-</span>
+                                    <span class="stat-label">Tools Available</span>
+                                </div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-icon">
+                                    <i class="fas fa-check-double"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <span class="stat-value" id="agents-success-rate">-</span>
+                                    <span class="stat-label">Success Rate</span>
+                                </div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-icon">
+                                    <i class="fas fa-hourglass-half"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <span class="stat-value" id="agents-avg-time">-</span>
+                                    <span class="stat-label">Avg Exec Time</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Files API -->
+                <div class="files-features">
+                    <div class="section-title">
+                        <h3><i class="fas fa-folder-open"></i> Files API</h3>
+                        <p class="section-subtitle">Native file management, upload, and vector store integration</p>
+                    </div>
+
+                    <div class="files-grid">
+                        <div class="files-card primary">
+                            <div class="files-header">
+                                <div class="files-icon">
+                                    <i class="fas fa-upload"></i>
+                                </div>
+                                <div class="files-title">
+                                    <h4>File Upload</h4>
+                                    <p class="files-description">Native file management via Llama Stack</p>
+                                </div>
+                                <div class="files-status">
+                                    <span id="files-upload-status" class="status-badge">-</span>
+                                </div>
+                            </div>
+                            <div class="files-details">
+                                <div class="files-metric">
+                                    <span class="metric-label">Provider:</span>
+                                    <span class="metric-value">inline::localfs</span>
+                                </div>
+                                <div class="files-metric">
+                                    <span class="metric-label">Storage:</span>
+                                    <span class="metric-value">SQLite + Local FS</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="files-card">
+                            <div class="files-header">
+                                <div class="files-icon">
+                                    <i class="fas fa-database"></i>
+                                </div>
+                                <div class="files-title">
+                                    <h4>File Management</h4>
+                                    <p class="files-description">List, delete, and organize files</p>
+                                </div>
+                                <div class="files-status">
+                                    <span id="files-management-status" class="status-badge">-</span>
+                                </div>
+                            </div>
+                            <div class="files-details">
+                                <div class="files-metric">
+                                    <span class="metric-label">Operations:</span>
+                                    <span class="metric-value">CRUD + Metadata</span>
+                                </div>
+                                <div class="files-metric">
+                                    <span class="metric-label">Integration:</span>
+                                    <span class="metric-value">Vector Store API</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="files-card">
+                            <div class="files-header">
+                                <div class="files-icon">
+                                    <i class="fas fa-project-diagram"></i>
+                                </div>
+                                <div class="files-title">
+                                    <h4>Vector Integration</h4>
+                                    <p class="files-description">Files → Vector Store workflow</p>
+                                </div>
+                                <div class="files-status">
+                                    <span id="files-vector-status" class="status-badge">-</span>
+                                </div>
+                            </div>
+                            <div class="files-details">
+                                <div class="files-metric">
+                                    <span class="metric-label">Workflow:</span>
+                                    <span class="metric-value">Upload → Embed → Store</span>
+                                </div>
+                                <div class="files-metric">
+                                    <span class="metric-label">Format:</span>
+                                    <span class="metric-value">Auto-detection</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Files Statistics -->
+                    <div class="files-stats">
+                        <div class="stats-header">
+                            <h4><i class="fas fa-chart-bar"></i> Files API Statistics</h4>
+                        </div>
+                        <div class="stats-grid">
+                            <div class="stat-item">
+                                <div class="stat-icon">
+                                    <i class="fas fa-file-upload"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <span class="stat-value" id="files-total-count">-</span>
+                                    <span class="stat-label">Total Files</span>
+                                </div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-icon">
+                                    <i class="fas fa-weight-hanging"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <span class="stat-value" id="files-total-size">-</span>
+                                    <span class="stat-label">Total Size</span>
+                                </div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-icon">
+                                    <i class="fas fa-arrows-alt-h"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <span class="stat-value" id="files-vector-integrated">-</span>
+                                    <span class="stat-label">Vector Integrated</span>
+                                </div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-icon">
+                                    <i class="fas fa-server"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <span class="stat-value" id="files-backend-status">-</span>
+                                    <span class="stat-label">Backend Status</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Vector Operations -->
+                <div class="vector-features">
+                    <div class="section-title">
+                        <h3><i class="fas fa-vector-square"></i> Vector Operations</h3>
+                        <p class="section-subtitle">High-performance vector storage, embeddings, and similarity search</p>
+                    </div>
+
+                    <div class="vector-grid">
+                        <div class="vector-card primary">
+                            <div class="vector-header">
+                                <div class="vector-icon">
+                                    <i class="fas fa-compress"></i>
+                                </div>
+                                <div class="vector-title">
+                                    <h4>Embeddings</h4>
+                                    <p class="vector-description">Text to vector conversion</p>
+                                </div>
+                                <div class="vector-status">
+                                    <span id="vector-embeddings-status" class="status-badge">-</span>
+                                </div>
+                            </div>
+                            <div class="vector-details">
+                                <div class="vector-metric">
+                                    <span class="metric-label">Model:</span>
+                                    <span class="metric-value">all-MiniLM-L6-v2</span>
+                                </div>
+                                <div class="vector-metric">
+                                    <span class="metric-label">Dimensions:</span>
+                                    <span class="metric-value">384</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="vector-card">
+                            <div class="vector-header">
+                                <div class="vector-icon">
+                                    <i class="fas fa-search"></i>
+                                </div>
+                                <div class="vector-title">
+                                    <h4>Similarity Search</h4>
+                                    <p class="vector-description">Fast semantic search</p>
+                                </div>
+                                <div class="vector-status">
+                                    <span id="vector-search-status" class="status-badge">-</span>
+                                </div>
+                            </div>
+                            <div class="vector-details">
+                                <div class="vector-metric">
+                                    <span class="metric-label">Algorithm:</span>
+                                    <span class="metric-value">FAISS + Cosine</span>
+                                </div>
+                                <div class="vector-metric">
+                                    <span class="metric-label">Index Type:</span>
+                                    <span class="metric-value">FLAT (Exact)</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="vector-card">
+                            <div class="vector-header">
+                                <div class="vector-icon">
+                                    <i class="fas fa-database"></i>
+                                </div>
+                                <div class="vector-title">
+                                    <h4>Vector Store</h4>
+                                    <p class="vector-description">Persistent vector storage</p>
+                                </div>
+                                <div class="vector-status">
+                                    <span id="vector-store-status" class="status-badge">-</span>
+                                </div>
+                            </div>
+                            <div class="vector-details">
+                                <div class="vector-metric">
+                                    <span class="metric-label">Backend:</span>
+                                    <span class="metric-value">Milvus-lite + FAISS</span>
+                                </div>
+                                <div class="vector-metric">
+                                    <span class="metric-label">Storage:</span>
+                                    <span class="metric-value">File-based</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Vector Statistics -->
+                    <div class="vector-stats">
+                        <div class="stats-header">
+                            <h4><i class="fas fa-chart-area"></i> Vector Statistics</h4>
+                        </div>
+                        <div class="stats-grid">
+                            <div class="stat-item">
+                                <div class="stat-icon">
+                                    <i class="fas fa-file-alt"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <span class="stat-value" id="vector-total-docs">-</span>
+                                    <span class="stat-label">Documents</span>
+                                </div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-icon">
+                                    <i class="fas fa-th"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <span class="stat-value" id="vector-total-chunks">-</span>
+                                    <span class="stat-label">Chunks</span>
+                                </div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-icon">
+                                    <i class="fas fa-search-plus"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <span class="stat-value" id="vector-search-queries">-</span>
+                                    <span class="stat-label">Searches</span>
+                                </div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-icon">
+                                    <i class="fas fa-tachometer-alt"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <span class="stat-value" id="vector-avg-latency">-</span>
+                                    <span class="stat-label">Avg Latency</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Server Details -->
+                <div class="server-details">
+                    <!-- Dynamic content will be populated here -->
+                </div>
+
+                <!-- Recent Activity -->
+                <div class="recent-activity">
+                    <h3><i class="fas fa-history"></i> Recent Activity</h3>
+                    <div class="activity-log" id="activity-log">
+                        <div class="activity-item">
+                            <span class="activity-time">Loading...</span>
+                            <span class="activity-message">Initializing activity log...</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Telemetry Section -->
+            <section id="telemetry-section" class="section">
+                <div class="section-header">
+                    <h2><i class="fas fa-chart-line"></i> Telemetry Dashboard</h2>
+                    <p>Real-time monitoring, performance metrics, and system analytics</p>
+                </div>
+
+                <!-- Telemetry Dashboard -->
+                <div class="telemetry-dashboard">
+                    <div class="dashboard-grid">
+                        <div class="chart-panel">
+                            <h3>Response Time Trends</h3>
+                            <div class="chart-container">
+                                <canvas id="responseTimeChart"></canvas>
+                                <div class="chart-loading" style="display: none;">Loading chart...</div>
+                            </div>
+                        </div>
+
+                        <div class="chart-panel">
+                            <h3>Request Volume</h3>
+                            <div class="chart-container">
+                                <canvas id="requestVolumeChart"></canvas>
+                                <div class="chart-loading" style="display: none;">Loading chart...</div>
+                            </div>
+                        </div>
+
+                        <div class="chart-panel">
+                            <h3>Safety Analysis</h3>
+                            <div class="chart-container">
+                                <canvas id="safetyChart"></canvas>
+                                <div class="chart-loading" style="display: none;">Loading chart...</div>
+                            </div>
+                        </div>
+
+                        <div class="chart-panel">
+                            <h3>System Health</h3>
+                            <div class="chart-container">
+                                <canvas id="systemHealthChart"></canvas>
+                                <div class="chart-loading" style="display: none;">Loading chart...</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-controls">
+                        <button id="refresh-dashboard" class="btn btn-primary">
+                            <i class="fas fa-sync"></i> Refresh Dashboard
+                        </button>
+                        <button id="auto-refresh-toggle" class="btn btn-secondary">
+                            <i class="fas fa-play"></i> Auto Refresh
+                        </button>
+                        <select id="time-range" class="form-select">
+                            <option value="1h">Last Hour</option>
+                            <option value="6h">Last 6 Hours</option>
+                            <option value="24h" selected>Last 24 Hours</option>
+                            <option value="7d">Last 7 Days</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Metrics Summary -->
+                <div class="metrics-summary">
+                    <h3><i class="fas fa-tachometer-alt"></i> Key Metrics</h3>
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <div class="metric-icon">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <div class="metric-content">
+                                <div class="metric-value" id="avg-response-time">-</div>
+                                <div class="metric-unit">ms</div>
+                                <div class="metric-label">Avg Response Time</div>
+                            </div>
+                        </div>
+
+                        <div class="metric-card">
+                            <div class="metric-icon">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <div class="metric-content">
+                                <div class="metric-value" id="success-rate">-</div>
+                                <div class="metric-unit">%</div>
+                                <div class="metric-label">Success Rate</div>
+                            </div>
+                        </div>
+
+                        <div class="metric-card">
+                            <div class="metric-icon">
+                                <i class="fas fa-shield-alt"></i>
+                            </div>
+                            <div class="metric-content">
+                                <div class="metric-value" id="safety-blocks">-</div>
+                                <div class="metric-unit">blocks</div>
+                                <div class="metric-label">Safety Blocks</div>
+                            </div>
+                        </div>
+
+                        <div class="metric-card">
+                            <div class="metric-icon">
+                                <i class="fas fa-route"></i>
+                            </div>
+                            <div class="metric-content">
+                                <div class="metric-value" id="active-traces">-</div>
+                                <div class="metric-unit">traces</div>
+                                <div class="metric-label">Active Traces</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Trace Explorer -->
+                <div class="trace-explorer">
+                    <h3><i class="fas fa-search"></i> Trace Explorer</h3>
+                    <div class="trace-controls">
+                        <input type="text" id="trace-search" class="form-input" placeholder="Enter trace ID to search...">
+                        <button id="search-trace" class="btn btn-primary">
+                            <i class="fas fa-search"></i> Search
+                        </button>
+                        <button id="clear-traces" class="btn btn-warning">
+                            <i class="fas fa-broom"></i> Clear Old Traces
+                        </button>
+                    </div>
+                    <div class="trace-results" id="trace-results">
+                        <div class="trace-placeholder">
+                            <i class="fas fa-search"></i>
+                            <p>Enter a trace ID to view detailed trace information</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Activity -->
+                <div class="recent-activity">
+                    <h3><i class="fas fa-history"></i> Recent Activity</h3>
+                    <div class="activity-log" id="telemetry-activity-log">
+                        <div class="activity-item">
+                            <span class="activity-time">Loading...</span>
+                            <span class="activity-message">Initializing telemetry activity log...</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Feast Section -->
+            <section id="feast-section" class="section">
+                <div class="section-header">
+                    <h2><i class="fas fa-database"></i> Feast Feature Store</h2>
+                    <p>Feature store management, vector operations, and data pipeline monitoring</p>
+                </div>
+
+                <!-- Feast Dashboard Integration -->
+                <div class="feast-integration">
+                    <h3><i class="fas fa-external-link-alt"></i> Feast UI Dashboard</h3>
+                    <div class="feast-ui-container">
+                        <div class="feast-ui-header">
+                            <div class="feast-status">
+                                <span id="feast-ui-dot" class="status-dot"></span>
+                                <span id="feast-ui-text">Checking Feast UI...</span>
+                            </div>
+                            <div class="feast-actions">
+                                <button id="open-feast-ui" class="btn btn-primary">
+                                    <i class="fas fa-external-link-alt"></i> Open Feast UI
+                                </button>
+                                <button id="refresh-feast-status" class="btn btn-secondary">
+                                    <i class="fas fa-sync"></i> Refresh Status
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Embedded Feast UI -->
+                        <div class="feast-ui-embed">
+                            <iframe id="feast-iframe"
+                                    src="http://localhost:8888"
+                                    width="100%"
+                                    height="600px"
+                                    frameborder="0"
+                                    style="border-radius: 8px; border: 1px solid #e2e8f0;">
+                            </iframe>
+                            <div id="feast-ui-fallback" class="feast-ui-fallback" style="display: none;">
+                                <div class="fallback-content">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                    <h4>Feast UI Not Available</h4>
+                                    <p>The Feast UI server is not running or not accessible.</p>
+                                    <button id="start-feast-ui" class="btn btn-primary">
+                                        <i class="fas fa-play"></i> Start Feast UI
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Feast Feature Store Stats -->
+                <div class="feast-stats">
+                    <h3><i class="fas fa-chart-bar"></i> Feature Store Statistics</h3>
+                    <div class="feast-stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-table"></i>
+                            </div>
+                            <div class="stat-content">
+                                <h4>Feature Views</h4>
+                                <span class="stat-value" id="feast-feature-views">-</span>
+                                <span class="stat-unit">views</span>
+                            </div>
+                        </div>
+
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-cube"></i>
+                            </div>
+                            <div class="stat-content">
+                                <h4>Entities</h4>
+                                <span class="stat-value" id="feast-entities">-</span>
+                                <span class="stat-unit">entities</span>
+                            </div>
+                        </div>
+
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-database"></i>
+                            </div>
+                            <div class="stat-content">
+                                <h4>Vector Store</h4>
+                                <span class="stat-value" id="feast-vector-docs">-</span>
+                                <span class="stat-unit">docs</span>
+                            </div>
+                        </div>
+
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-server"></i>
+                            </div>
+                            <div class="stat-content">
+                                <h4>Store Status</h4>
+                                <span class="stat-value" id="feast-store-status">-</span>
+                                <span class="stat-unit">status</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Feast Operations -->
+                <div class="feast-operations">
+                    <h3><i class="fas fa-cogs"></i> Feature Store Operations</h3>
+                    <div class="operations-grid">
+                        <div class="operation-card">
+                            <div class="operation-header">
+                                <i class="fas fa-sync-alt"></i>
+                                <h4>Registry Operations</h4>
+                            </div>
+                            <div class="operation-content">
+                                <p>Manage feature store registry and metadata</p>
+                                <div class="operation-actions">
+                                    <button id="refresh-registry" class="btn btn-secondary">
+                                        <i class="fas fa-sync"></i> Refresh Registry
+                                    </button>
+                                    <button id="validate-registry" class="btn btn-primary">
+                                        <i class="fas fa-check"></i> Validate
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="operation-card">
+                            <div class="operation-header">
+                                <i class="fas fa-vector-square"></i>
+                                <h4>Vector Operations</h4>
+                            </div>
+                            <div class="operation-content">
+                                <p>Monitor vector store and embedding operations</p>
+                                <div class="operation-actions">
+                                    <button id="check-vector-store" class="btn btn-secondary">
+                                        <i class="fas fa-search"></i> Check Store
+                                    </button>
+                                    <button id="optimize-vectors" class="btn btn-primary">
+                                        <i class="fas fa-compress"></i> Optimize
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="operation-card">
+                            <div class="operation-header">
+                                <i class="fas fa-broom"></i>
+                                <h4>Maintenance</h4>
+                            </div>
+                            <div class="operation-content">
+                                <p>Feature store cleanup and maintenance tasks</p>
+                                <div class="operation-actions">
+                                    <button id="cleanup-features" class="btn btn-warning">
+                                        <i class="fas fa-trash"></i> Cleanup
+                                    </button>
+                                    <button id="backup-registry" class="btn btn-secondary">
+                                        <i class="fas fa-download"></i> Backup
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Feast Configuration -->
+                <div class="feast-config">
+                    <h3><i class="fas fa-cog"></i> Configuration</h3>
+                    <div class="config-display">
+                        <div class="config-section">
+                            <h4>Feature Store Config</h4>
+                            <div class="config-item">
+                                <span class="config-label">Project:</span>
+                                <span class="config-value" id="feast-project">-</span>
+                            </div>
+                            <div class="config-item">
+                                <span class="config-label">Provider:</span>
+                                <span class="config-value" id="feast-provider">-</span>
+                            </div>
+                            <div class="config-item">
+                                <span class="config-label">Registry:</span>
+                                <span class="config-value" id="feast-registry">-</span>
+                            </div>
+                        </div>
+
+                        <div class="config-section">
+                            <h4>Vector Store Config</h4>
+                            <div class="config-item">
+                                <span class="config-label">Type:</span>
+                                <span class="config-value" id="feast-vector-type">-</span>
+                            </div>
+                            <div class="config-item">
+                                <span class="config-label">Dimensions:</span>
+                                <span class="config-value" id="feast-vector-dims">-</span>
+                            </div>
+                            <div class="config-item">
+                                <span class="config-label">Metric:</span>
+                                <span class="config-value" id="feast-vector-metric">-</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
         </div>
     </main>
 
@@ -174,7 +1321,8 @@
             <div class="footer-content">
                 <div class="footer-info">
                     <p><i class="fas fa-heart text-red"></i> Built with passion for AI and privacy</p>
-                    <p class="footer-tech">Feast • Milvus-lite • Ollama • FastAPI • Docker/Podman</p>
+                    <p class="footer-tech">Feast • Docling • FastAPI • Milvus • Docker/Podman</p>
+                    <p class="footer-tech">Llama Stack ( Safety, Telemetry, Vector_IO, Tool_Runtime, Files API )</p>
                 </div>
                 <div class="footer-links">
                     <p class="footer-creator">Created by <strong>Abhijeet Dhumal</strong></p>
@@ -200,6 +1348,6 @@
         </div>
     </footer>
 
-    <script src="/static/script.js?v=2024080219"></script>
+    <script src="/static/script.js?v=2025010320"></script>
 </body>
 </html>

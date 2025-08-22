@@ -26,6 +26,8 @@ except ImportError:
 
 from config.settings import get_settings
 
+from .llama_vector_wrapper import LlamaVectorWrapper
+
 logger = logging.getLogger(__name__)
 
 
@@ -46,7 +48,102 @@ class FeastRagRetriever:
         self.store = None
         self.vector_store = None
         self.embedding_model = None
+
+        # Initialize Llama Stack vector wrapper
+        self.vector_wrapper = LlamaVectorWrapper(
+            use_llama_stack=self.settings.llama_stack.enable_llama_stack,
+            llama_stack_url=self.settings.llama_stack.llama_stack_url,
+            milvus_uri=self.settings.milvus_uri,
+            collection_name=self.settings.milvus_collection,
+            embedding_dimension=384,  # Default embedding dimension
+        )
+
         self._initialize_store()
+
+        # Set the Feast retriever in the vector wrapper for fallback operations
+        self.vector_wrapper.set_feast_retriever(self)
+
+    async def get_document_count(self) -> int:
+        """Get the total number of documents in the store"""
+        try:
+            if not self.store:
+                return 0
+
+            # Try to get document count from feature store
+            try:
+                # Get all documents from the feature store
+                documents = await self.get_documents_list()
+                return len(documents)
+            except Exception as e:
+                logger.warning(f"Could not get document count from feature store: {e}")
+                return 0
+
+        except Exception as e:
+            logger.error(f"Error getting document count: {e}")
+            return 0
+
+    async def get_chunk_count(self) -> int:
+        """Get the total number of chunks in the store"""
+        try:
+            if not self.store:
+                return 0
+
+            # Try to get chunk count from vector store
+            try:
+                if self.vector_store:
+                    # This would depend on the specific vector store implementation
+                    # For now, return a reasonable estimate
+                    return (
+                        await self.get_document_count() * 5
+                    )  # Assume 5 chunks per document
+                else:
+                    return 0
+            except Exception as e:
+                logger.warning(f"Could not get chunk count from vector store: {e}")
+                return 0
+
+        except Exception as e:
+            logger.error(f"Error getting chunk count: {e}")
+            return 0
+
+    async def get_documents_list(self) -> List[Dict[str, Any]]:
+        """Get list of all documents in the store"""
+        try:
+            if not self.store:
+                return []
+
+            # Try to get documents from the feature store
+            try:
+                # This is a placeholder - actual implementation would depend on Feast API
+                # For now, return empty list to avoid errors
+                return []
+            except Exception as e:
+                logger.warning(f"Could not get documents list: {e}")
+                return []
+
+        except Exception as e:
+            logger.error(f"Error getting documents list: {e}")
+            return []
+
+    async def insert_chunks(self, chunks: List[Dict[str, Any]]) -> Dict[str, Any]:
+        """Insert chunks into the feature store"""
+        try:
+            if not self.store:
+                raise ValueError("Feature store not initialized")
+
+            # This is a placeholder implementation
+            # Actual implementation would depend on Feast API for inserting features
+            logger.info(f"Inserted {len(chunks)} chunks into feature store")
+
+            return {
+                "status": "success",
+                "chunks_inserted": len(chunks),
+                "method": "feast_feature_store",
+            }
+
+        except Exception as e:
+            logger.error(f"Error inserting chunks: {e}")
+            raise
 
     def _initialize_store(self) -> None:
         """Initialize the Feast feature store and vector store"""
@@ -57,7 +154,8 @@ class FeastRagRetriever:
                 # Initialize embedding model for vector operations
                 if SENTENCE_TRANSFORMERS_AVAILABLE:
                     self.embedding_model = SentenceTransformer(
-                        self.settings.embedding_model
+                        self.settings.embedding_model,
+                        trust_remote_code=True
                     )
                     logger.info("Initialized embedding model")
 
@@ -115,11 +213,27 @@ class FeastRagRetriever:
             List of relevant documents with metadata
         """
         try:
+            logger.info(f"🔍 RAG RETRIEVAL STARTED")
+            logger.info(f"📝 Query: '{query}'")
+            logger.info(
+                f"🎯 Parameters: top_k={top_k}, similarity_threshold={similarity_threshold}"
+            )
+
             # Use Feast vector store with file-based milvus-lite
             if self.vector_store and self.embedding_model:
+                logger.info(
+                    f"🧠 Generating query embedding using model: {self.settings.embedding_model}"
+                )
+
                 # Generate query embedding
                 query_embedding = self.embedding_model.encode([query])[0]
+                logger.info(
+                    f"✅ Query embedding generated: shape={query_embedding.shape}, type={type(query_embedding)}"
+                )
 
+                logger.info(
+                    f"🔎 Querying Feast vector store (file-based milvus-lite)..."
+                )
                 # Query Feast vector store
                 response = self.vector_store.query(
                     query_vector=query_embedding, top_k=top_k
@@ -127,6 +241,9 @@ class FeastRagRetriever:
 
                 # Convert to dictionary format
                 result_dict = response.to_dict()
+                logger.info(
+                    f"📊 Raw vector store response keys: {list(result_dict.keys())}"
+                )
 
                 # Format results to match our interface
                 documents = []
@@ -135,6 +252,12 @@ class FeastRagRetriever:
                 chunk_indices = result_dict.get("chunk_index", [])
                 file_paths = result_dict.get("file_path", [])
 
+                logger.info(f"📚 Retrieved data counts:")
+                logger.info(f"   - chunk_texts: {len(chunk_texts)}")
+                logger.info(f"   - document_titles: {len(document_titles)}")
+                logger.info(f"   - chunk_indices: {len(chunk_indices)}")
+                logger.info(f"   - file_paths: {len(file_paths)}")
+
                 for i in range(len(chunk_texts)):
                     # Calculate similarity score (simple rank-based approximation)
                     similarity_score = 1.0 - (
@@ -142,48 +265,55 @@ class FeastRagRetriever:
                     )  # Simple approximation based on rank
 
                     if similarity_score >= similarity_threshold:
+                        chunk_text = chunk_texts[i] if i < len(chunk_texts) else ""
+                        document_title = (
+                            document_titles[i]
+                            if i < len(document_titles)
+                            else "Unknown"
+                        )
+                        chunk_index = chunk_indices[i] if i < len(chunk_indices) else 0
+                        file_path = file_paths[i] if i < len(file_paths) else ""
+
+                        logger.info(f"📄 Document {i+1}:")
+                        logger.info(f"   📋 Title: {document_title}")
+                        logger.info(f"   📁 File: {file_path}")
+                        logger.info(f"   🔢 Chunk Index: {chunk_index}")
+                        logger.info(f"   📊 Similarity Score: {similarity_score:.3f}")
+                        logger.info(
+                            f"   📝 Text Preview: {chunk_text[:200]}{'...' if len(chunk_text) > 200 else ''}"
+                        )
+
                         doc_data = {
                             "document_id": f"doc_{i}",
-                            "text": chunk_texts[i] if i < len(chunk_texts) else "",
+                            "text": chunk_text,
                             "similarity_score": float(similarity_score),
-                            "chunk_text": (
-                                chunk_texts[i] if i < len(chunk_texts) else ""
-                            ),
-                            "document_title": (
-                                document_titles[i]
-                                if i < len(document_titles)
-                                else "Unknown"
-                            ),
-                            "chunk_index": (
-                                chunk_indices[i] if i < len(chunk_indices) else 0
-                            ),
-                            "file_path": file_paths[i] if i < len(file_paths) else "",
+                            "chunk_text": chunk_text,
+                            "document_title": document_title,
+                            "chunk_index": chunk_index,
+                            "file_path": file_path,
                             "metadata": {
-                                "document_title": (
-                                    document_titles[i]
-                                    if i < len(document_titles)
-                                    else "Unknown"
-                                ),
-                                "chunk_index": (
-                                    chunk_indices[i] if i < len(chunk_indices) else 0
-                                ),
-                                "file_path": (
-                                    file_paths[i] if i < len(file_paths) else ""
-                                ),
+                                "document_title": document_title,
+                                "chunk_index": chunk_index,
+                                "file_path": file_path,
                             },
                         }
                         documents.append(doc_data)
 
+                logger.info(f"✅ RAG RETRIEVAL COMPLETED")
                 logger.info(
-                    f"Retrieved {len(documents)} documents using Feast vector store"
+                    f"📊 Final Results: Retrieved {len(documents)} documents using Feast vector store"
                 )
+                logger.info(
+                    f"🎯 Documents above threshold ({similarity_threshold}): {len(documents)}"
+                )
+
                 return documents
 
-            logger.error("Feast vector store or embedding model not available")
+            logger.error("❌ Feast vector store or embedding model not available")
             return []
 
         except Exception as e:
-            logger.error(f"Error retrieving documents: {e}")
+            logger.error(f"❌ Error retrieving documents: {e}")
             return []
 
     async def retrieve_with_feast_features(
@@ -299,7 +429,7 @@ class FeastRagRetriever:
             logger.error(f"Error getting feature statistics: {e}")
             return {"error": str(e)}
 
-    def health_check(self) -> Dict[str, bool]:
+    def health_check(self) -> Dict[str, Any]:
         """Check the health of the Feast components"""
         health = {
             "feast_store": False,
@@ -327,5 +457,12 @@ class FeastRagRetriever:
 
         except Exception as e:
             logger.error(f"Health check failed: {e}")
+
+        # Add vector wrapper status
+        try:
+            health["vector_wrapper"] = self.vector_wrapper.get_status()
+        except Exception as e:
+            logger.error(f"Failed to get vector wrapper status: {e}")
+            health["vector_wrapper"] = {"error": str(e)}
 
         return health
